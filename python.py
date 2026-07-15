@@ -9,6 +9,7 @@ FICHIER_B = "dossierray/test2.xlsx"
 FICHIER_SORTIE_A = "dossierray/differences_A_only.xlsx"
 FICHIER_SORTIE_B = "dossierray/differences_B_only.xlsx"
 FICHIER_SORTIE = "dossierray/differences_resultat.xlsx"
+FICHIER_COMMUNS = "dossierray/valeurs_communes.xlsx"
 
 # Noms des colonnes
 COL_DATE    = "Date de transaction"
@@ -19,7 +20,7 @@ COL_MONTANT = "Montant en devise compte"
 # ============================================================
 def charger_fichier(chemin, nom):
     try:
-        df = pd.read_excel(chemin, header=None, names=[COL_DATE, COL_MONTANT])
+        df = pd.read_excel(chemin, header=0, usecols=[0, 1], names=[COL_DATE, COL_MONTANT])
         df[COL_DATE]    = pd.to_datetime(df[COL_DATE], dayfirst=True, errors="coerce")
         df[COL_MONTANT] = pd.to_numeric(
             df[COL_MONTANT].astype(str).str.replace(" ", "").str.replace(",", "."),
@@ -60,6 +61,10 @@ only_in_A["Source"] = "Fichier A uniquement"
 # Lignes présentes UNIQUEMENT dans B
 only_in_B = merged[merged["_merge"] == "right_only"][[COL_DATE, COL_MONTANT]].copy()
 only_in_B["Source"] = "Fichier B uniquement"
+
+# Lignes présentes dans les deux fichiers
+common_in_both = merged[merged["_merge"] == "both"][[COL_DATE, COL_MONTANT]].copy()
+common_in_both["Source"] = "Commun aux deux fichiers"
 
 # Combinaison des différences
 differences = pd.concat([only_in_A, only_in_B]).sort_values(COL_DATE)
@@ -106,6 +111,12 @@ else:
         print(f"💾 Résultats uniquement dans B exportés dans : {FICHIER_SORTIE_B}")
     else:
         print("ℹ️  Pas de lignes uniquement dans B.")
+
+    if not common_in_both.empty:
+        common_in_both.to_excel(FICHIER_COMMUNS, index=False)
+        print(f"💾 Valeurs communes exportées dans : {FICHIER_COMMUNS}")
+    else:
+        print("ℹ️  Pas de valeurs communes trouvées.")
 
     differences_with_total.to_excel(FICHIER_SORTIE, index=False)
     print(f"\n💾 Tous les résultats exportés dans : {FICHIER_SORTIE}")
