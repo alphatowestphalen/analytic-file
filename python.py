@@ -64,6 +64,21 @@ only_in_B["Source"] = "Fichier B uniquement"
 # Combinaison des différences
 differences = pd.concat([only_in_A, only_in_B]).sort_values(COL_DATE)
 
+# Fonction utilitaire pour ajouter une ligne de total en fin de tableau
+def ajouter_ligne_total(df, label_total):
+    if df.empty:
+        return df
+    total_sum = df[COL_MONTANT].sum()
+    total_row = pd.DataFrame([
+        {COL_DATE: "", COL_MONTANT: total_sum, "Source": label_total}
+    ])
+    return pd.concat([df, total_row], ignore_index=True)
+
+# Tableaux avec ligne de total
+only_in_A_with_total = ajouter_ligne_total(only_in_A, "TOTAL A")
+only_in_B_with_total = ajouter_ligne_total(only_in_B, "TOTAL B")
+differences_with_total = ajouter_ligne_total(differences, "TOTAL")
+
 # ============================================================
 # AFFICHAGE DES RÉSULTATS
 # ============================================================
@@ -75,24 +90,24 @@ if differences.empty:
     print("✅ Aucune différence trouvée. Les deux fichiers sont identiques.")
 else:
     print(f"⚠️  {len(differences)} ligne(s) différente(s) trouvée(s) :\n")
-    print(differences.to_string(index=False))
+    print(differences_with_total.to_string(index=False))
 
     # ============================================================
     # EXPORT DES RÉSULTATS DANS DES FICHIERS EXCEL SÉPARÉS
     # ============================================================
     if not only_in_A.empty:
-        only_in_A.to_excel(FICHIER_SORTIE_A, index=False)
+        only_in_A_with_total.to_excel(FICHIER_SORTIE_A, index=False)
         print(f"\n💾 Résultats uniquement dans A exportés dans : {FICHIER_SORTIE_A}")
     else:
         print("\nℹ️  Pas de lignes uniquement dans A.")
 
     if not only_in_B.empty:
-        only_in_B.to_excel(FICHIER_SORTIE_B, index=False)
+        only_in_B_with_total.to_excel(FICHIER_SORTIE_B, index=False)
         print(f"💾 Résultats uniquement dans B exportés dans : {FICHIER_SORTIE_B}")
     else:
         print("ℹ️  Pas de lignes uniquement dans B.")
 
-    differences.to_excel(FICHIER_SORTIE, index=False)
+    differences_with_total.to_excel(FICHIER_SORTIE, index=False)
     print(f"\n💾 Tous les résultats exportés dans : {FICHIER_SORTIE}")
 
 print("="*60)
