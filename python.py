@@ -1,0 +1,98 @@
+import pandas as pd
+
+# ============================================================
+# CONFIGURATION - Modifiez les noms de fichiers ici
+# ============================================================
+FICHIER_A = "dossierray/test.xlsx"
+FICHIER_B = "dossierray/test2.xlsx"
+
+FICHIER_SORTIE_A = "dossierray/differences_A_only.xlsx"
+FICHIER_SORTIE_B = "dossierray/differences_B_only.xlsx"
+FICHIER_SORTIE = "dossierray/differences_resultat.xlsx"
+
+# Noms des colonnes
+COL_DATE    = "Date de transaction"
+COL_MONTANT = "Montant en devise compte"
+
+# ============================================================
+# CHARGEMENT DES FICHIERS
+# ============================================================
+def charger_fichier(chemin, nom):
+    try:
+        df = pd.read_excel(chemin, header=None, names=[COL_DATE, COL_MONTANT])
+        df[COL_DATE]    = pd.to_datetime(df[COL_DATE], dayfirst=True, errors="coerce")
+        df[COL_MONTANT] = pd.to_numeric(
+            df[COL_MONTANT].astype(str).str.replace(" ", "").str.replace(",", "."),
+            errors="coerce"
+        )
+        print(f"✅ Fichier {nom} chargé : {len(df)} lignes")
+        return df
+    except FileNotFoundError:
+        print(f"❌ Fichier introuvable : {chemin}")
+        return None
+
+df_A = charger_fichier(FICHIER_A, "A")
+df_B = charger_fichier(FICHIER_B, "B")
+
+if df_A is None or df_B is None:
+    exit()
+
+# ============================================================
+# COMPARAISON
+# ============================================================
+
+# Arrondi pour éviter les erreurs de virgule flottante
+df_A[COL_MONTANT] = df_A[COL_MONTANT].round(2)
+df_B[COL_MONTANT] = df_B[COL_MONTANT].round(2)
+
+# Fusion sur Date + Montant pour trouver les différences
+merged = pd.merge(
+    df_A, df_B,
+    on=[COL_DATE, COL_MONTANT],
+    how="outer",
+    indicator=True
+)
+
+# Lignes présentes UNIQUEMENT dans A
+only_in_A = merged[merged["_merge"] == "left_only"][[COL_DATE, COL_MONTANT]].copy()
+only_in_A["Source"] = "Fichier A uniquement"
+
+# Lignes présentes UNIQUEMENT dans B
+only_in_B = merged[merged["_merge"] == "right_only"][[COL_DATE, COL_MONTANT]].copy()
+only_in_B["Source"] = "Fichier B uniquement"
+
+# Combinaison des différences
+differences = pd.concat([only_in_A, only_in_B]).sort_values(COL_DATE)
+
+# ============================================================
+# AFFICHAGE DES RÉSULTATS
+# ============================================================
+print("\n" + "="*60)
+print("       📊 DIFFÉRENCES ENTRE FICHIER A ET FICHIER B")
+print("="*60)
+
+if differences.empty:
+    print("✅ Aucune différence trouvée. Les deux fichiers sont identiques.")
+else:
+    print(f"⚠️  {len(differences)} ligne(s) différente(s) trouvée(s) :\n")
+    print(differences.to_string(index=False))
+
+    # ============================================================
+    # EXPORT DES RÉSULTATS DANS DES FICHIERS EXCEL SÉPARÉS
+    # ============================================================
+    if not only_in_A.empty:
+        only_in_A.to_excel(FICHIER_SORTIE_A, index=False)
+        print(f"\n💾 Résultats uniquement dans A exportés dans : {FICHIER_SORTIE_A}")
+    else:
+        print("\nℹ️  Pas de lignes uniquement dans A.")
+
+    if not only_in_B.empty:
+        only_in_B.to_excel(FICHIER_SORTIE_B, index=False)
+        print(f"💾 Résultats uniquement dans B exportés dans : {FICHIER_SORTIE_B}")
+    else:
+        print("ℹ️  Pas de lignes uniquement dans B.")
+
+    differences.to_excel(FICHIER_SORTIE, index=False)
+    print(f"\n💾 Tous les résultats exportés dans : {FICHIER_SORTIE}")
+
+print("="*60)
