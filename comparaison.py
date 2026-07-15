@@ -1,15 +1,27 @@
+import sys
+import os
 import pandas as pd
 
 # ============================================================
-# CONFIGURATION - Modifiez les noms de fichiers ici
+# CONFIGURATION - Chemins relatifs à l'exécutable
 # ============================================================
-FICHIER_A = "dossierray/test.xlsx"
-FICHIER_B = "dossierray/test2.xlsx"
 
-FICHIER_SORTIE_A = "dossierray/differences_A_only.xlsx"
-FICHIER_SORTIE_B = "dossierray/differences_B_only.xlsx"
-FICHIER_SORTIE = "dossierray/differences_resultat.xlsx"
-FICHIER_COMMUNS = "dossierray/valeurs_communes.xlsx"
+# ✅ Détection automatique du dossier de l'exécutable
+if getattr(sys, 'frozen', False):
+    # Mode exécutable PyInstaller
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    # Mode script Python normal
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+DOSSIER = os.path.join(BASE_DIR, "dossierray")
+
+FICHIER_A        = os.path.join(DOSSIER, "test.xlsx")
+FICHIER_B        = os.path.join(DOSSIER, "test2.xlsx")
+FICHIER_SORTIE_A = os.path.join(DOSSIER, "differences_A_only.xlsx")
+FICHIER_SORTIE_B = os.path.join(DOSSIER, "differences_B_only.xlsx")
+FICHIER_SORTIE   = os.path.join(DOSSIER, "differences_resultat.xlsx")
+FICHIER_COMMUNS  = os.path.join(DOSSIER, "valeurs_communes.xlsx")
 
 # Noms des colonnes
 COL_DATE    = "Date de transaction"
@@ -36,7 +48,8 @@ df_A = charger_fichier(FICHIER_A, "A")
 df_B = charger_fichier(FICHIER_B, "B")
 
 if df_A is None or df_B is None:
-    exit()
+    input("\nAppuyez sur Entrée pour quitter...")  # ✅ Pause avant fermeture
+    sys.exit(1)                                    # ✅ Remplacement de exit()
 
 # ============================================================
 # COMPARAISON
@@ -80,9 +93,9 @@ def ajouter_ligne_total(df, label_total):
     return pd.concat([df, total_row], ignore_index=True)
 
 # Tableaux avec ligne de total
-only_in_A_with_total = ajouter_ligne_total(only_in_A, "TOTAL A")
-only_in_B_with_total = ajouter_ligne_total(only_in_B, "TOTAL B")
-differences_with_total = ajouter_ligne_total(differences, "TOTAL")
+only_in_A_with_total      = ajouter_ligne_total(only_in_A, "TOTAL A")
+only_in_B_with_total      = ajouter_ligne_total(only_in_B, "TOTAL B")
+differences_with_total    = ajouter_ligne_total(differences, "TOTAL")
 
 # ============================================================
 # AFFICHAGE DES RÉSULTATS
@@ -97,9 +110,6 @@ else:
     print(f"⚠️  {len(differences)} ligne(s) différente(s) trouvée(s) :\n")
     print(differences_with_total.to_string(index=False))
 
-    # ============================================================
-    # EXPORT DES RÉSULTATS DANS DES FICHIERS EXCEL SÉPARÉS
-    # ============================================================
     if not only_in_A.empty:
         only_in_A_with_total.to_excel(FICHIER_SORTIE_A, index=False)
         print(f"\n💾 Résultats uniquement dans A exportés dans : {FICHIER_SORTIE_A}")
@@ -122,3 +132,4 @@ else:
     print(f"\n💾 Tous les résultats exportés dans : {FICHIER_SORTIE}")
 
 print("="*60)
+input("\nAppuyez sur Entrée pour quitter...")  # ✅ Pause avant fermeture

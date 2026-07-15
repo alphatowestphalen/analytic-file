@@ -4,8 +4,8 @@ import numpy as np
 # ============================================================
 # CONFIGURATION - chemins des fichiers Excel de test
 # ============================================================
-FICHIER_A = "dossierray/test.xlsx"
-FICHIER_B = "dossierray/test2.xlsx"
+FICHIER_A = "./dist/dossierray/test.xlsx"
+FICHIER_B = "./dist/dossierray/test2.xlsx"
 
 # Noms des colonnes utilisés par python.py
 COL_DATE = "Date de transaction"
