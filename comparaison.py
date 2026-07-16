@@ -14,7 +14,13 @@ else:
     # Mode script Python normal
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-DOSSIER = os.path.join(BASE_DIR, "dossierray")
+# Calcul du dossier contenant les fichiers Excel :
+# - si le script est déjà dans un dossier nommé 'dossierray', on l'utilise directement
+# - sinon on ajoute un sous-dossier 'dossierray' (compatibilité avec l'exécutable)
+if os.path.basename(BASE_DIR).lower() == "dossierray":
+    DOSSIER = BASE_DIR
+else:
+    DOSSIER = os.path.join(BASE_DIR, "dossierray")
 
 FICHIER_A        = os.path.join(DOSSIER, "test.xlsx")
 FICHIER_B        = os.path.join(DOSSIER, "test2.xlsx")
@@ -30,19 +36,36 @@ COL_MONTANT = "Montant en devise compte"
 # ============================================================
 # CHARGEMENT DES FICHIERS
 # ============================================================
+
+def afficher_progression(etape, total, message):
+    pourcentage = int(etape / total * 100)
+    barre = "#" * (pourcentage // 5) + "-" * (20 - (pourcentage // 5))
+    print(f"[{barre}] {pourcentage:3d}% - {message}", end="\r", flush=True)
+
+
 def charger_fichier(chemin, nom):
     try:
+        print(f"📥 Début du chargement du fichier {nom}...")
+        afficher_progression(1, 4, "Ouverture du fichier")
         df = pd.read_excel(chemin, header=0, usecols=[0, 1], names=[COL_DATE, COL_MONTANT])
-        df[COL_DATE]    = pd.to_datetime(df[COL_DATE], dayfirst=True, errors="coerce")
+
+        afficher_progression(2, 4, "Conversion des dates")
+        df[COL_DATE] = pd.to_datetime(df[COL_DATE], dayfirst=True, errors="coerce")
+
+        afficher_progression(3, 4, "Conversion des montants")
         df[COL_MONTANT] = pd.to_numeric(
             df[COL_MONTANT].astype(str).str.replace(" ", "").str.replace(",", "."),
             errors="coerce"
         )
+
+        afficher_progression(4, 4, "Finalisation")
+        print()
         print(f"✅ Fichier {nom} chargé : {len(df)} lignes")
         return df
     except FileNotFoundError:
         print(f"❌ Fichier introuvable : {chemin}")
         return None
+
 
 df_A = charger_fichier(FICHIER_A, "A")
 df_B = charger_fichier(FICHIER_B, "B")
